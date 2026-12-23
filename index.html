@@ -43,6 +43,9 @@ h1{font-size:22px;padding-right:80px}
 iframe{height:60vh}
 button,.btn{width:100%;margin:4px 0}
 }
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+.modal{background:#1a1318;border:2px solid #b8924a;border-radius:14px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 0 30px #000}
+.modal button{width:100%;margin:6px 0}
 </style></head><body>
 <div class="card"><div class="stamp">TOP SECRET</div>
 <div class="bar"><div id="bar" style="width:0"></div></div>
@@ -98,7 +101,7 @@ function intro(){
   <button onclick="show()">Accetta il caso 🔎</button>`;
 }
 
-const PENALITA=["Un bacio all'Ispettore 💋","Un abbraccio all'Ispettore 🤗","Una torta tiramisù fatta in casa 🍰","Una cena fuori con l'Ispettore 🍝"];
+const PENALITA=["Un bacio all'Ispettore 💋","Un abbraccio all'Ispettore 🤗","Una torta tiramisù fatta in casa 🍰","Una cena fuori con l'Ispettore offerta da te🍝"];
 let skips=0, owedList=[];
 function hintBtn(){
   const left=PENALITA.length-skips;
@@ -107,7 +110,11 @@ function hintBtn(){
 }
 function skip(){
   if(skips>=PENALITA.length){$("msg").style.color="#e57373";$("msg").textContent="🚫 Salti finiti, detective: devi risolvere questo!";return;}
-  if(!confirm("Se salti, dovrai pagare una penalità all'Ispettore. Vuoi saltare?")) return;
+  const ov=document.createElement("div");ov.id="ov";
+  ov.innerHTML=`<div class="modal"><h2>🕵️ Vuoi davvero saltare?</h2><p>L'Ispettore ti darà la lettera, ma poi dovrai pagare una penalità...</p><button onclick="document.getElementById('ov').remove();doSkip()">Sì, salto 😈</button><button class="ghost" onclick="document.getElementById('ov').remove()">No, continuo a indagare</button></div>`;
+  document.body.appendChild(ov);
+}
+function doSkip(){
   const pen=PENALITA[skips];skips++;owedList.push(pen);
   const l=CONFIG.parolaFinale[i];found+=l;i++;
   $("stage").innerHTML=`<h2>⚠️ Indizio saltato</h2>
