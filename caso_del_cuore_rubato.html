@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il Caso del Cuore Rubato</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#2a1a24,#0d0a0f 70%);color:#eadfd0;font-family:Georgia,serif;display:flex;justify-content:center;padding:20px}
+.card{max-width:640px;width:100%;height:fit-content;background:#1a1318;border:2px solid #b8924a;border-radius:14px;padding:26px;box-shadow:0 0 40px #000;position:relative}
+.stamp{position:absolute;top:14px;right:16px;border:2px solid #c0392b;color:#c0392b;padding:2px 8px;transform:rotate(8deg);font-weight:bold;letter-spacing:2px;font-size:12px}
+h1{margin:0 0 4px;color:#d9b36a;font-size:26px}
+h2{color:#d9b36a;margin-top:0}
+.sub{color:#a89880;font-style:italic;margin-bottom:18px}
+.photo{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;margin-left:auto;margin-right:auto;object-fit:contain;border:6px solid #f1e8d8;border-radius:4px;transform:rotate(-1.5deg);margin:12px 0;background:#333}
+.note{background:#f1e8d8;color:#2b2118;padding:14px;border-radius:4px;font-family:"Courier New",monospace;margin:12px 0;line-height:1.5;letter-spacing:3px;font-size:20px;text-align:center;word-break:break-all}
+.note.plain{letter-spacing:0;font-size:16px;text-align:left}
+input{width:100%;padding:12px;border-radius:8px;border:1px solid #b8924a;background:#0d0a0f;color:#eadfd0;font-size:17px;margin:8px 0}
+button,.btn{background:#b8924a;color:#1a1318;border:0;padding:12px 20px;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 4px 4px 0}
+button.ghost{background:transparent;color:#d9b36a;border:1px solid #b8924a}
+.msg{min-height:22px;color:#e57373}
+.letters{font-size:28px;letter-spacing:10px;color:#d9b36a;margin:10px 0;font-family:monospace}
+.bar{height:6px;background:#332a30;border-radius:3px;margin-bottom:18px}
+.bar div{height:100%;background:#b8924a;border-radius:3px;transition:width .5s}
+iframe{width:100%;height:520px;border:0;background:#fff;border-radius:6px;margin-top:12px}
+.heart{position:fixed;top:-30px;animation:fall linear forwards;pointer-events:none;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(100%,360px);margin:14px auto;background:#b8924a;padding:3px;border-radius:6px}
+.tile{aspect-ratio:var(--r,1);background-size:300% 300%;cursor:pointer;position:relative;border-radius:3px;transition:transform .15s}
+.tile:active{transform:scale(.95)}
+.tile span{position:absolute;top:3px;left:6px;font:bold 14px monospace;color:#fff;text-shadow:0 0 4px #000}
+.tile.empty{background:#0d0a0f!important;cursor:default}
+.tile.empty span{display:none}
+</style></head><body>
+<div class="card"><div class="stamp">TOP SECRET</div>
+<div class="bar"><div id="bar" style="width:0"></div></div>
+<div id="stage"></div></div>
+
+<script>
+/* ======== PERSONALIZZA QUI ======== */
+const CONFIG = {
+  nome: "Giovi",
+  tuoNome: "L'Ispettore",
+  parolaFinale: "AMORE",               // 5 lettere = 5 enigmi
+  pdf: "buono_sephora.pdf",
+  enigmi: [
+    { tipo:"cifrario", foto:"foto1.jpg",
+      storia:"Sulla scena del crimine è stato trovato un biglietto cifrato. Il colpevole ha spostato ogni lettera di 3 posti in avanti nell'alfabeto. Decifralo: è la parola che il sospettato sogna di dirti, un giorno.",
+      risposta:["MATRIMONIO"],
+      indizio:"Sposta ogni lettera di 3 posti INDIETRO (D diventa A)." },
+    { tipo:"testo", foto:"foto2.jpg",
+      storia:"Testimone chiave: questa foto. Il sospettato dichiara di essersi innamorato all'istante, e la prova è qui davanti a te. Di cosa?",
+      risposta:["SORRISO","ILSORRISO","ILTUOSORRISO"],
+      indizio:"Guardati bene..." },
+    { tipo:"testo", foto:"foto3.jpg",
+      storia:"Fascicolo 3: la data in cui è iniziato tutto, a Napoli. Inserisci il codice del lucchetto in formato GGMM (es. 0507 per il 5 luglio).",
+      risposta:["2405"],
+      indizio:"Quella vista era meravigliosa quella sera." },
+    { tipo:"puzzle", foto:"foto5.jpg",
+      storia:"Prova fotografica strappata in 9 pezzi! Ricomponila facendo scorrere le tessere (clicca su quelle accanto al vuoto) per scoprire il ricordo nascosto.",
+      indizio:"Parti dagli angoli e dai bordi, come in un vero puzzle." },
+    { tipo:"testo", foto:"foto4.jpg",
+      storia:"Ultimo interrogatorio: chi è la vera colpevole che ha rubato il cuore all'Ispettore e gli ha fatto ritrovare se stesso?",
+      risposta:["TU","TE","LEI","IO","NOME"],   // sostituisci NOME con il suo nome
+      indizio:"La risposta è davanti allo schermo." }
+  ]
+};
+/* ==================================== */
+
+const $ = id => document.getElementById(id);
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/gi,"").toUpperCase();
+const caesar = (s,k) => s.toUpperCase().replace(/[A-Z]/g,c=>String.fromCharCode((c.charCodeAt(0)-65+k+26)%26+65));
+let i = 0, found = "";
+const slots = () => found.padEnd(CONFIG.parolaFinale.length,"_").split("").join(" ");
+
+function hearts(){for(let n=0;n<40;n++){const h=document.createElement("div");h.className="heart";h.textContent=["❤️","💋","🔍","💖"][n%4];h.style.left=Math.random()*100+"vw";h.style.fontSize=(16+Math.random()*24)+"px";h.style.animationDuration=(3+Math.random()*3)+"s";document.body.appendChild(h);setTimeout(()=>h.remove(),6500);}}
+
+function intro(){
+  $("bar").style.width="0";
+  $("stage").innerHTML=`<h1>🕵️ Il Caso del Cuore Rubato</h1>
+  <div class="sub">Dossier n. 001 — riservato a ${CONFIG.nome}</div>
+  <p>Cara detective ${CONFIG.nome},</p>
+  <p>un furto è avvenuto nella notte di Natale: qualcuno ha rubato un regalo speciale. Solo la migliore investigatrice della città può risolvere il caso.</p>
+  <p>Risolvi ${CONFIG.enigmi.length} enigmi: ognuno ti darà una lettera. Insieme formeranno la <b>parola in codice</b> che apre la cassaforte con la prova finale.</p>
+  <p>— ${CONFIG.tuoNome}</p>
+  <button onclick="show()">Accetta il caso 🔎</button>`;
+}
+
+const PENALITA=["Un bacio all'Ispettore 💋","Un abbraccio all'Ispettore 🤗","Una torta tiramisù fatta in casa 🍰","Una cena fuori con l'Ispettore offerta da te! 🍝"];
+let skips=0, owedList=[];
+function hintBtn(){
+  const left=PENALITA.length-skips;
+  return `<button class="ghost" onclick="$('msg').style.color='#d9b36a';$('msg').textContent='💡 '+CONFIG.enigmi[i].indizio">Indizio</button>`+
+  `<button class="ghost" onclick="skip()">Salta (${left} rimasti)</button>`;
+}
+function skip(){
+  if(skips>=PENALITA.length){$("msg").style.color="#e57373";$("msg").textContent="🚫 Salti finiti, detective: devi risolvere questo!";return;}
+  if(!confirm("Se salti, dovrai pagare una penalità all'Ispettore. Vuoi saltare?")) return;
+  const pen=PENALITA[skips];skips++;owedList.push(pen);
+  const l=CONFIG.parolaFinale[i];found+=l;i++;
+  $("stage").innerHTML=`<h2>⚠️ Indizio saltato</h2>
+  <p>L'Ispettore ha concesso la lettera <b style="font-size:40px;color:#d9b36a">${l}</b>, ma ora c'è un conto da saldare:</p>
+  <div class="note plain">PENALITÀ n. ${skips}: ${pen}</div>
+  <div class="letters">${slots()}</div>
+  <button onclick="show()">Continua l'indagine</button>`;
+}
+function owed(){return owedList.length?`<div class="note plain"><b>Penalità da saldare:</b><br>${owedList.map(x=>"• "+x).join("<br>")}</div>`:""}
+
+function show(){
+  if(i>=CONFIG.enigmi.length) return finale();
+  const e=CONFIG.enigmi[i];
+  $("bar").style.width=(i/CONFIG.enigmi.length*100)+"%";
+  if(e.tipo==="puzzle") return showPuzzle(e);
+  const cod = e.tipo==="cifrario" ? `<div class="note">${caesar(e.risposta[0],3)}</div>` : "";
+  $("stage").innerHTML=`<h2>Indizio ${i+1} di ${CONFIG.enigmi.length}</h2>
+  <img class="photo" src="${e.foto}" alt="" onerror="this.style.display='none'">
+  <p>${e.storia}</p>${cod}
+  <div class="letters">${slots()}</div>
+  <input id="ans" placeholder="La tua risposta..." autocomplete="off">
+  <div class="msg" id="msg"></div>
+  <button onclick="check()">Verifica</button>${hintBtn()}`;
+  $("ans").addEventListener("keydown",ev=>{if(ev.key==="Enter")check()});
+}
+
+function success(){
+  const l=CONFIG.parolaFinale[i];found+=l;i++;
+  $("stage").innerHTML=`<h2>✅ Indizio risolto!</h2><p>Hai ottenuto la lettera <b style="font-size:40px;color:#d9b36a">${l}</b></p>
+  <div class="letters">${slots()}</div>
+  <button onclick="show()">Continua l'indagine</button>`;
+  hearts();
+}
+
+function check(){
+  const e=CONFIG.enigmi[i], v=norm($("ans").value);
+  if(v && e.risposta.some(r=>norm(r)===v)) success();
+  else { $("msg").style.color="#e57373"; $("msg").textContent="❌ Pista sbagliata, detective. Riprova!"; }
+}
+
+/* ---------- PUZZLE SCORREVOLE 3x3 ---------- */
+let board=[], moves=0;
+const adj=(a,b)=>{const ax=a%3,ay=Math.floor(a/3),bx=b%3,by=Math.floor(b/3);return Math.abs(ax-bx)+Math.abs(ay-by)===1};
+function shuffle(){
+  board=[0,1,2,3,4,5,6,7,8];moves=0;let empty=8,prev=-1;
+  for(let n=0;n<150;n++){
+    const opts=[0,1,2,3,4,5,6,7,8].filter(p=>adj(p,empty)&&p!==prev);
+    const p=opts[Math.floor(Math.random()*opts.length)];
+    [board[p],board[empty]]=[board[empty],board[p]];prev=empty;empty=p;
+  }
+  if(board.every((v,k)=>v===k)) shuffle();
+}
+function drawBoard(){
+  const e=CONFIG.enigmi[i];
+  $("board").innerHTML=board.map((v,p)=>v===8
+    ? `<div class="tile empty" data-p="${p}"></div>`
+    : `<div class="tile" data-p="${p}" style="background-image:url('${e.foto}'),linear-gradient(135deg,#7a2e4a,#d9b36a);background-position:${(v%3)*50}% ${Math.floor(v/3)*50}%"><span>${v+1}</span></div>`).join("");
+  $("mv").textContent=moves;
+  document.querySelectorAll(".tile").forEach(t=>t.onclick=()=>move(+t.dataset.p));
+}
+function move(p){
+  const empty=board.indexOf(8);
+  if(!adj(p,empty)) return;
+  [board[p],board[empty]]=[board[empty],board[p]];moves++;drawBoard();
+  if(board.every((v,k)=>v===k)){
+    const em=$("board").querySelector(".empty");em.classList.remove("empty");
+    em.style.backgroundImage=`url('${CONFIG.enigmi[i].foto}'),linear-gradient(135deg,#7a2e4a,#d9b36a)`;em.style.backgroundPosition="100% 100%";
+    setTimeout(success,900);
+  }
+}
+function showPuzzle(e){
+  $("stage").innerHTML=`<h2>Indizio ${i+1} di ${CONFIG.enigmi.length} — Il puzzle</h2>
+  <p>${e.storia}</p>
+  <div class="board" id="board"></div>
+  <div style="text-align:center">Mosse: <b id="mv">0</b></div>
+  <div class="letters">${slots()}</div>
+  <div class="msg" id="msg"></div>
+  <button class="ghost" onclick="shuffle();drawBoard()">Rimescola</button>${hintBtn()}`;
+  const im=new Image();im.onload=()=>$('board').style.setProperty('--r',im.naturalWidth/im.naturalHeight);im.src=e.foto;
+  shuffle();drawBoard();
+}
+
+function finale(){
+  $("bar").style.width="100%";
+  $("stage").innerHTML=`<h2>🔐 La cassaforte</h2>
+  <p>Hai raccolto tutte le lettere:</p><div class="letters">${found.split("").join(" ")}</div>
+  <p>Digita la parola in codice per aprire la cassaforte.</p>
+  <input id="fin" placeholder="Parola in codice" autocomplete="off">
+  <div class="msg" id="msg"></div><button onclick="open_()">Apri</button>`;
+  $("fin").addEventListener("keydown",ev=>{if(ev.key==="Enter")open_()});
+}
+
+function open_(){
+  if(norm($("fin").value)!==norm(CONFIG.parolaFinale)){$("msg").textContent="🔒 Codice errato.";return;}
+  hearts();setTimeout(hearts,1500);
+  $("stage").innerHTML=`<h1>🎉 Caso risolto!</h1>
+  <p>Caso chiuso, detective ${CONFIG.nome}. Il vero colpevole sono io: a Napoli, il 24 maggio 2025, ho incontrato chi mi ha fatto tornare a sorridere e mi ha aiutato a rinascere. Ti amo immensamente. Questa è la refurtiva, ed ora è tua. Buon Natale! ❤️</p>
+  ${owed()}
+  <div class="note plain">PROVA FINALE: il tuo regalo Sephora 💄</div>
+  <a class="btn" href="${CONFIG.pdf}" target="_blank">Apri la ricevuta</a>
+  <iframe src="${CONFIG.pdf}"></iframe>`;
+}
+intro();
+</script></body></html>
