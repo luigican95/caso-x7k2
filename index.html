@@ -46,6 +46,15 @@ button,.btn{width:100%;margin:4px 0}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
 .modal{background:#1a1318;border:2px solid #b8924a;border-radius:14px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 0 30px #000}
 .modal button{width:100%;margin:6px 0}
+.cert{margin:14px auto 0;width:100%;max-width:420px;background:#1a1318;border:3px solid #b8924a;border-radius:8px;padding:6px;box-shadow:0 0 20px #000 inset}
+.cin{border:1px solid #b8924a;border-radius:4px;padding:18px 12px;text-align:center;position:relative}
+.ct{color:#d9b36a;font-weight:bold;font-size:clamp(15px,4.6vw,22px);letter-spacing:1px}
+.cs{color:#eadfd0;font-style:italic;font-size:clamp(11px,3vw,13px);margin-top:4px}
+.cv{color:#d9b36a;font-weight:bold;font-size:clamp(40px,14vw,64px);margin:12px 0 4px}
+.cd{color:#eadfd0;font-size:clamp(13px,3.6vw,16px)}
+.cn{color:#a89880;font-style:italic;font-size:clamp(11px,3vw,13px);margin:12px 6px}
+.cf{color:#d9b36a;font-weight:bold;font-size:clamp(12px,3.4vw,14px)}
+.cst{position:absolute;top:8px;right:8px;border:2px solid #c0392b;color:#c0392b;font:bold 10px Helvetica,sans-serif;padding:1px 5px;transform:rotate(10deg)}
 </style></head><body>
 <div class="card"><div class="stamp">TOP SECRET</div>
 <div class="bar"><div id="bar" style="width:0"></div></div>
@@ -101,7 +110,7 @@ function intro(){
   <button onclick="show()">Accetta il caso 🔎</button>`;
 }
 
-const PENALITA=["Un bacio all'Ispettore 💋","Un abbraccio all'Ispettore 🤗","Una torta tiramisù fatta in casa 🍰","Una cena fuori con l'Ispettore offerta da te🍝"];
+const PENALITA=["Un bacio all'Ispettore 💋","Un abbraccio all'Ispettore 🤗","Una torta tiramisù fatta in casa 🍰","Una cena fuori con l'Ispettore 🍝"];
 let skips=0, owedList=[];
 function hintBtn(){
   const left=PENALITA.length-skips;
@@ -214,8 +223,8 @@ function open_(){
   <p>Caso chiuso, detective ${CONFIG.nome}. Il vero colpevole sono io: a Napoli, il 24 maggio 2025, ho incontrato chi mi ha fatto tornare a sorridere e mi ha aiutato a rinascere. Ti amo immensamente. Questa è la refurtiva, ed ora è tua. Buon Natale! ❤️</p>
   ${owed()}
   <div class="note plain">PROVA FINALE: il tuo regalo Sephora 💄</div>
-  <a class="btn" href="${CONFIG.pdf}" target="_blank">Apri la ricevuta</a>
-  <iframe src="${CONFIG.pdf}"></iframe>`;
+  <a class="btn" href="${CONFIG.pdf}" target="_blank">Apri il certificato (PDF)</a>
+  <div class="cert"><div class="cin"><div class="ct">CERTIFICATO DI REFURTIVA</div><div class="cs">Dossier n. 001 · Il Caso del Cuore Rubato</div><div class="cv">50 €</div><div class="cd">Buono regalo profumeria / bellezza</div><div class="cn">Ricevuta simbolica: la refurtiva vera te la consegna di persona l'Ispettore, con un abbraccio.</div><div class="cf">Firmato: L'Ispettore ❤️</div><div class="cst">CASO CHIUSO</div></div></div>`;
 }
 intro();
 </script></body></html>
